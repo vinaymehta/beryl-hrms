@@ -7,6 +7,11 @@ module Appraisals
   # the whole point: a notification that doesn't say whose move it is just adds
   # noise.
   class Notifier
+    # The daily overdue reminder to reviewers (the manager and final sides of
+    # `overdue`). Off for now — they still get it in-app (the bell), and the
+    # first "waiting for your review" email still goes. Set true to turn it back on.
+    REVIEWER_REMINDER_EMAILS = false
+
     def self.self_appraisal_opened(appraisal)
       deliver_to_employee(
         appraisal,
@@ -45,11 +50,11 @@ module Appraisals
       when "manager"
         deliver_to_employee_record(appraisal, appraisal.current_reviewer,
                                    title: "#{name}'s appraisal review is overdue",
-                                   body: "#{name}'s appraisal is past its manager review deadline.", **kwargs)
+                                   body: "#{name}'s appraisal is past its manager review deadline.", email: REVIEWER_REMINDER_EMAILS, **kwargs)
       when "final"
         deliver_to_permission_holders(appraisal, FINAL_REVIEW_PERMISSION,
                                       title: "#{name}'s final review is overdue",
-                                      body: "#{name}'s appraisal is past its final review deadline.", **kwargs)
+                                      body: "#{name}'s appraisal is past its final review deadline.", email: REVIEWER_REMINDER_EMAILS, **kwargs)
       end
     end
 
