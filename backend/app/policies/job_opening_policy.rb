@@ -1,4 +1,4 @@
-# Job Administration: the openings on the public careers website. One key for
+# Job Administration: the openings on the company's careers website. One key for
 # all of it — whoever may edit what the website says may also publish, pause
 # and remove it. Admin only by default (AddJobOpeningsManagePermission).
 class JobOpeningPolicy < ApplicationPolicy
@@ -10,10 +10,10 @@ class JobOpeningPolicy < ApplicationPolicy
   def reorder? = index?
 
   class Scope < ApplicationPolicy::Scope
-    # Single-company table (no company_id): everything, for whoever passed the
-    # policy check above.
+    # The user's own company's openings, for whoever passed the policy check
+    # above.
     def resolve
-      scope.all
+      scope.where(company_id: user.company_id)
     end
   end
 end

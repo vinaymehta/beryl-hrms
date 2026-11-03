@@ -19,6 +19,7 @@ class JobApplication < ApplicationRecord
   normalizes :name, :phone, with: ->(value) { value.strip.squeeze(" ") }
 
   validates :name, :email, :phone, presence: true
+  validate :job_opening_in_same_company
 
   # An application from this address to this opening that still blocks
   # another one.
@@ -33,4 +34,11 @@ class JobApplication < ApplicationRecord
     words = name.split
     { first_name: words.first, last_name: (words.last if words.size > 1) }
   end
+
+  private
+    def job_opening_in_same_company
+      return if job_opening.nil? || job_opening.company_id == company_id
+
+      errors.add(:job_opening, "must belong to the same company")
+    end
 end

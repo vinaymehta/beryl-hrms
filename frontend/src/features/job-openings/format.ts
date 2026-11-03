@@ -30,12 +30,18 @@ export function dateTime(iso: string) {
 }
 
 /**
- * Where the careers website reads this opening from. API_ORIGIN is empty when
- * one web server fronts both app and API, so the page's own origin is used.
+ * The careers website's API: openings and applications, with the company's
+ * careers API key. API_ORIGIN is empty when one web server fronts both app
+ * and API, so the page's own origin is used.
  */
-export function publicApiUrl(slug: string) {
+export function publicApiBase() {
   const origin = API_ORIGIN || (typeof window === "undefined" ? "" : window.location.origin)
-  return `${origin}/api/v1/public/job_openings/${slug}`
+  return `${origin}/api/v1/public`
+}
+
+/** Where the careers website reads this opening from. */
+export function publicApiUrl(slug: string) {
+  return `${publicApiBase()}/job_openings/${slug}`
 }
 
 /** The opening's path on the careers website. The website owns the prefix; this is the app's best guess. */

@@ -19,6 +19,7 @@ export default async function AllSettingsPage({
     "employment_types",
     "calendly",
     "mail",
+    "careers_api",
     "initial_id",
     "company",
     "salary_letter",

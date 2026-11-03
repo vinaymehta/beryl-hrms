@@ -1,8 +1,8 @@
 module Api
   module V1
-    # Job Administration: the openings on the public careers website (which
-    # reads them through Public::JobOpeningsController). Gated by
-    # job_openings.manage — see JobOpeningPolicy.
+    # Job Administration: the current company's openings on its careers
+    # website (which reads them through Public::JobOpeningsController). Gated
+    # by job_openings.manage — see JobOpeningPolicy.
     #
     # Validation failures answer per field (`errors[].field`, camelCase) so the
     # form can put each message under its own input.
@@ -73,8 +73,8 @@ module Api
         copy = original.dup
         copy.assign_attributes(
           title: "Copy of #{original.title}".first(JobOpening::LIMITS[:title]),
-          code: ::JobOpenings::Identifiers.unique_variant(:code, original.code),
-          slug: ::JobOpenings::Identifiers.unique_variant(:slug, original.slug),
+          code: ::JobOpenings::Identifiers.unique_variant(current_company, :code, original.code),
+          slug: ::JobOpenings::Identifiers.unique_variant(current_company, :slug, original.slug),
           is_active: false,
           date_posted: Date.current,
           sort_order: next_sort_order,
@@ -102,7 +102,7 @@ module Api
 
         JobOpening.transaction do
           ids.each_with_index do |id, index|
-            JobOpening.where(id: id).update_all(sort_order: (index + 1) * SORT_STEP)
+            policy_scope(JobOpening).where(id: id).update_all(sort_order: (index + 1) * SORT_STEP)
           end
           audit("job_opening.reordered", nil, after_changes: { "ids" => ids })
         end
@@ -117,10 +117,10 @@ module Api
         except_id = params[:exceptId].presence&.to_i
         identifiers = ::JobOpenings::Identifiers
         render_data({
-          code: identifiers.code_for(params[:title], params[:category], except_id: except_id),
-          slug: identifiers.slug_for(params[:title], except_id: except_id),
-          codeAvailable: params[:code].present? ? identifiers.available?(:code, params[:code], except_id: except_id) : nil,
-          slugAvailable: params[:slug].present? ? identifiers.available?(:slug, params[:slug], except_id: except_id) : nil
+          code: identifiers.code_for(current_company, params[:title], params[:category], except_id: except_id),
+          slug: identifiers.slug_for(current_company, params[:title], except_id: except_id),
+          codeAvailable: params[:code].present? ? identifiers.available?(current_company, :code, params[:code], except_id: except_id) : nil,
+          slugAvailable: params[:slug].present? ? identifiers.available?(current_company, :slug, params[:slug], except_id: except_id) : nil
         })
       end
 
@@ -134,7 +134,7 @@ module Api
         end
 
         def next_sort_order
-          (JobOpening.maximum(:sort_order) || 0) + SORT_STEP
+          (policy_scope(JobOpening).maximum(:sort_order) || 0) + SORT_STEP
         end
 
         def set_active(active, action)
@@ -147,8 +147,6 @@ module Api
           render_data(serialize(opening))
         end
 
-        # Counted within the current company: applications are tenanted,
-        # openings aren't.
         def serialize(records)
           counts = JobApplication.where(job_opening_id: Array(records).map(&:id)).group(:job_opening_id).count
           Api::V1::JobOpeningSerializer.new(records, params: { application_counts: counts }).as_json
@@ -169,7 +167,7 @@ module Api
         # Two saves racing for the same code or slug: the validation passed for
         # both and the unique index caught the second.
         def render_taken(exception)
-          field = exception.message.include?("index_job_openings_on_slug") ? "slug" : "code"
+          field = exception.message.include?("index_job_openings_on_company_id_and_slug") ? "slug" : "code"
           render json: { errors: [ { code: "invalid", field: field,
                                      message: "#{field.capitalize} is already used by another opening" } ] },
                  status: :unprocessable_content

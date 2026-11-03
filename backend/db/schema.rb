@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_30_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_30_140100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -572,6 +572,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_30_130000) do
 
   create_table "companies", force: :cascade do |t|
     t.text "address"
+    t.datetime "careers_api_key_created_at"
+    t.string "careers_api_key_digest"
+    t.datetime "careers_api_key_last_used_at"
+    t.string "careers_api_key_prefix"
     t.datetime "created_at", null: false
     t.string "employee_code_initial"
     t.string "legal_name"
@@ -584,6 +588,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_30_130000) do
     t.datetime "updated_at", null: false
     t.string "work_email_domain"
     t.boolean "work_email_domain_enforced", default: true, null: false
+    t.index ["careers_api_key_digest"], name: "index_companies_on_careers_api_key_digest", unique: true
     t.index ["slug"], name: "index_companies_on_slug", unique: true
   end
 
@@ -832,6 +837,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_30_130000) do
     t.text "about", null: false
     t.text "category", null: false
     t.text "code", null: false
+    t.bigint "company_id", null: false
     t.timestamptz "created_at", default: -> { "now()" }, null: false
     t.date "date_posted", default: -> { "CURRENT_DATE" }, null: false
     t.text "employment_type", default: "Full-time", null: false
@@ -849,8 +855,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_30_130000) do
     t.text "summary", null: false
     t.text "title", null: false
     t.timestamptz "updated_at", default: -> { "now()" }, null: false
-    t.index ["code"], name: "index_job_openings_on_code", unique: true
-    t.index ["slug"], name: "index_job_openings_on_slug", unique: true
+    t.index ["company_id", "code"], name: "index_job_openings_on_company_id_and_code", unique: true
+    t.index ["company_id", "slug"], name: "index_job_openings_on_company_id_and_slug", unique: true
   end
 
   create_table "jobs", force: :cascade do |t|
@@ -1190,6 +1196,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_30_130000) do
   add_foreign_key "job_applications", "candidates", on_delete: :nullify
   add_foreign_key "job_applications", "companies"
   add_foreign_key "job_applications", "job_openings", on_delete: :nullify
+  add_foreign_key "job_openings", "companies"
   add_foreign_key "jobs", "companies"
   add_foreign_key "jobs", "departments"
   add_foreign_key "leave_requests", "companies"

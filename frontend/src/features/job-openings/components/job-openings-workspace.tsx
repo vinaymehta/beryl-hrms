@@ -9,6 +9,7 @@ import {
   ChevronUpIcon,
   EyeOffIcon,
   GlobeIcon,
+  KeyRoundIcon,
   LayersIcon,
   MapPinIcon,
   PlusIcon,
@@ -116,19 +117,32 @@ function Workspace() {
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold tracking-tight">Job Administration</h1>
             <p className="text-xs text-muted-foreground">
-              The openings on the careers website. Active ones are live, in the order shown here.
+              The openings on your careers website. Active ones are live, in the order shown here.
             </p>
           </div>
         </div>
-        <Button
-          size="lg"
-          className="gap-1.5 bg-role-admin text-role-admin-foreground shadow-sm hover:bg-role-admin/90 sm:w-auto"
-          nativeButton={false}
-          render={<Link href="/job-administration/new" />}
-        >
-          <PlusIcon className="size-4" />
-          New job opening
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {/* The key the careers website needs before anything here shows on it. */}
+          <Button
+            size="lg"
+            variant="outline"
+            className="gap-1.5"
+            nativeButton={false}
+            render={<Link href="/all-settings?section=careers_api" />}
+          >
+            <KeyRoundIcon className="size-4" />
+            Careers API key
+          </Button>
+          <Button
+            size="lg"
+            className="gap-1.5 bg-role-admin text-role-admin-foreground shadow-sm hover:bg-role-admin/90 sm:w-auto"
+            nativeButton={false}
+            render={<Link href="/job-administration/new" />}
+          >
+            <PlusIcon className="size-4" />
+            New job opening
+          </Button>
+        </div>
       </div>
 
       {isLoading ? (

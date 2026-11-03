@@ -51,12 +51,14 @@ Rails.application.routes.draw do
         end
       end
 
-      # PUBLIC: the careers website's active openings, by slug — see
+      # The careers website's active openings, by slug — see
       # Api::V1::Public::JobOpeningsController — and the applications its
-      # server forwards. snake_case JSON, unlike the rest of the API.
+      # server forwards. No session: each request carries the company's
+      # careers API key (CareersApiAuthentication). snake_case JSON, unlike
+      # the rest of the API.
       namespace :public do
         resources :job_openings, only: %i[ index show ], param: :slug do
-          # Api::V1::Public::JobApplicationsController (API key required).
+          # Api::V1::Public::JobApplicationsController.
           resources :applications, only: :create, controller: "job_applications"
         end
       end
@@ -197,6 +199,10 @@ Rails.application.routes.draw do
       post "salary/slips/generate", to: "salary#generate"
       post "salary/slips/send", to: "salary#send_slips"
       get "salary/slips/:id/pdf", to: "salary#pdf", as: :salary_slip_pdf
+
+      # Settings → Careers API: the key the careers website sends — see
+      # Api::V1::CareersApiKeysController.
+      resource :careers_api_key, only: %i[ show create destroy ]
 
       # Job Administration: the openings the careers website shows — see
       # Api::V1::JobOpeningsController. Unrelated to recruitment/jobs.

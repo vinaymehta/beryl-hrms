@@ -22,6 +22,7 @@ import {
 } from "./settings-sections"
 import { CalendlySettings } from "./calendly-settings"
 import { MailSettings } from "./mail-settings"
+import { CareersApiSettings } from "./careers-api-settings"
 import { InitialIdSettings } from "./initial-id-settings"
 import { CompanySettings } from "./company-settings"
 import { SalaryLetterSettings } from "./salary-letter-settings"
@@ -42,6 +43,7 @@ const SECTION_CONTENT: Record<SettingsSectionId, React.ComponentType> = {
   employment_types: EmploymentTypesManager,
   calendly: CalendlySettings,
   mail: MailSettings,
+  careers_api: CareersApiSettings,
   initial_id: InitialIdSettings,
   company: CompanySettings,
   salary_letter: SalaryLetterSettings,

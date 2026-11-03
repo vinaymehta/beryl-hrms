@@ -1,11 +1,12 @@
-# An opening on the public careers website, managed from Job Administration
-# and read by the website through Api::V1::Public::JobOpeningsController.
+# An opening on a company's careers website, managed from Job Administration
+# and read by the website through Api::V1::Public::JobOpeningsController,
+# with the company's careers API key.
 #
-# Unrelated to Job (the roles Recruitment matches resumes against), and not
-# tenant-scoped: the website is Beryl's own, so the table has no company_id
-# and require_tenant — which only applies to models declaring acts_as_tenant —
-# never blocks a query on it.
+# Unrelated to Job (the roles Recruitment matches resumes against). Code and
+# slug are unique within the company.
 class JobOpening < ApplicationRecord
+  acts_as_tenant(:company)
+
   LIST_FIELDS = %i[responsibilities requirements nice_to_have growth_items].freeze
   DEFAULT_GROWTH_HEADING = "What you'll learn".freeze
   EMPLOYMENT_TYPES = [ "Full-time", "Part-time", "Internship", "Contract" ].freeze
@@ -41,10 +42,10 @@ class JobOpening < ApplicationRecord
 
   validates :code, :slug, :title, :category, :employment_type, :location,
             :summary, :intro, :about, :growth_heading, :date_posted, presence: true
-  validates :code, uniqueness: { case_sensitive: false, message: "is already used by another opening" }, format: {
+  validates :code, uniqueness: { scope: :company_id, case_sensitive: false, message: "is already used by another opening" }, format: {
     with: CODE_FORMAT, message: "can only use letters, numbers and single hyphens", allow_blank: true
   }
-  validates :slug, uniqueness: { case_sensitive: false, message: "is already used by another opening" }, format: {
+  validates :slug, uniqueness: { scope: :company_id, case_sensitive: false, message: "is already used by another opening" }, format: {
     with: SLUG_FORMAT, message: "can only use lowercase letters, numbers and single hyphens", allow_blank: true
   }
   LIMITS.each { |field, max| validates field, length: { maximum: max } }
@@ -64,8 +65,10 @@ class JobOpening < ApplicationRecord
     end
 
     def fill_identifiers
-      self.code = JobOpenings::Identifiers.code_for(title, category, except_id: id) if code.blank? && title.present?
-      self.slug = JobOpenings::Identifiers.slug_for(title, except_id: id) if slug.blank? && title.present?
+      return if title.blank? || company.nil?
+
+      self.code = JobOpenings::Identifiers.code_for(company, title, category, except_id: id) if code.blank?
+      self.slug = JobOpenings::Identifiers.slug_for(company, title, except_id: id) if slug.blank?
     end
 
     def lists_are_strings

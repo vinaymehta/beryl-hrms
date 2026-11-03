@@ -1,5 +1,11 @@
 import { apiClient } from "@/lib/api-client"
-import type { JobOpening, JobOpeningIdentifiers, JobOpeningInput } from "@/types/job-openings"
+import type {
+  CareersApiKeyCreated,
+  CareersApiKeyStatus,
+  JobOpening,
+  JobOpeningIdentifiers,
+  JobOpeningInput,
+} from "@/types/job-openings"
 
 export const jobOpeningsApi = {
   /** Every opening, paused ones included, in the website's order. */
@@ -26,4 +32,12 @@ export const jobOpeningsApi = {
     if (params.exceptId) q.set("exceptId", String(params.exceptId))
     return apiClient.get<JobOpeningIdentifiers>(`/job_openings/suggest_identifiers?${q}`)
   },
+}
+
+/** The company's key for its careers website (Settings → Careers API). */
+export const careersApiKeyApi = {
+  get: () => apiClient.get<CareersApiKeyStatus>("/careers_api_key"),
+  /** A new key, replacing the current one at once. The only time the full key is sent. */
+  generate: () => apiClient.post<CareersApiKeyCreated>("/careers_api_key"),
+  revoke: () => apiClient.delete<void>("/careers_api_key"),
 }

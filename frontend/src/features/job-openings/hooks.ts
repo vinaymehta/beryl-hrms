@@ -3,7 +3,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
-import { jobOpeningsApi } from "@/features/job-openings/api"
+import { careersApiKeyApi, jobOpeningsApi } from "@/features/job-openings/api"
 import { errorMessage } from "@/lib/errors"
 import type { JobOpening, JobOpeningInput } from "@/types/job-openings"
 
@@ -114,4 +114,35 @@ export function useJobOpeningActions() {
   })
 
   return { setActive, duplicate, remove, reorder }
+}
+
+const careersApiKeyKey = ["careers-api-key"] as const
+
+export function useCareersApiKey(enabled = true) {
+  return useQuery({ queryKey: careersApiKeyKey, queryFn: careersApiKeyApi.get, enabled })
+}
+
+/**
+ * Generate (or regenerate) and revoke. The full key from `generate` is only
+ * in its result, never in the status query — reset the mutation once it has
+ * been shown and it is gone.
+ */
+export function useCareersApiKeyActions() {
+  const queryClient = useQueryClient()
+  const refresh = () => queryClient.invalidateQueries({ queryKey: careersApiKeyKey })
+
+  const generate = useMutation({
+    mutationFn: careersApiKeyApi.generate,
+    onError: (error) => toast.error(errorMessage(error, "Couldn't generate a key.")),
+    onSettled: refresh,
+  })
+
+  const revoke = useMutation({
+    mutationFn: careersApiKeyApi.revoke,
+    onSuccess: () => toast.success("Key revoked.", { description: "The careers website can no longer read openings or send applications." }),
+    onError: (error) => toast.error(errorMessage(error, "Couldn't revoke the key.")),
+    onSettled: refresh,
+  })
+
+  return { generate, revoke }
 }

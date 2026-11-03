@@ -39,3 +39,19 @@ export interface JobOpeningIdentifiers {
   codeAvailable: boolean | null
   slugAvailable: boolean | null
 }
+
+/** The company's careers API key as Settings sees it — never the key itself. */
+export interface CareersApiKeyStatus {
+  /** hrms_careers_ and the key's first four characters. Null without a key. */
+  prefix: string | null
+  createdAt: string | null
+  lastUsedAt: string | null
+  active: boolean
+}
+
+/** The one response that carries the full key: generating it. */
+export interface CareersApiKeyCreated {
+  key: string
+  prefix: string
+  createdAt: string
+}

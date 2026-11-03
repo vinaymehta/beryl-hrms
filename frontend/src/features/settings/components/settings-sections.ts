@@ -5,6 +5,7 @@ import {
   BadgeIcon,
   BriefcaseIcon,
   HashIcon,
+  KeyRoundIcon,
   LockIcon,
   ReceiptIndianRupeeIcon,
   MailIcon,
@@ -22,6 +23,7 @@ export type SettingsSectionId =
   | "employment_types"
   | "calendly"
   | "mail"
+  | "careers_api"
   | "initial_id"
   | "company"
   | "salary_letter"
@@ -102,6 +104,16 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     href: "/settings/mail",
     icon: MailIcon,
     permission: PERMISSIONS.mailView,
+  },
+  {
+    id: "careers_api",
+    group: "integration",
+    label: "Careers API",
+    description: "The key your careers website uses to list your openings and send applications.",
+    href: "/all-settings?section=careers_api",
+    icon: KeyRoundIcon,
+    // The same key CareersApiKeyPolicy checks, and Job Administration's.
+    permission: PERMISSIONS.jobOpeningsManage,
   },
   {
     id: "initial_id",

@@ -22,6 +22,7 @@ class Company < ApplicationRecord
   has_many :candidate_certifications, dependent: :destroy
   has_many :candidate_job_matches, dependent: :destroy
   has_many :jobs, dependent: :destroy
+  has_many :job_openings, dependent: :destroy
   has_many :ai_processing_logs, dependent: :destroy
 
   has_many :appraisal_templates, dependent: :destroy
