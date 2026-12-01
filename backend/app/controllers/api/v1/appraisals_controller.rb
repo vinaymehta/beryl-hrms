@@ -95,6 +95,9 @@ module Api
           # The draft has served its purpose; leaving it would reopen the
           # half-finished text next time the employee looks at the appraisal.
           appraisal.update!(self_appraisal_draft: {}, self_appraisal_draft_saved_at: nil)
+          # Not in review yet, so it takes the employee's chain as it stands now.
+          appraisal.employee.refresh_open_appraisal_reviewers
+          appraisal.reload
 
           ::Appraisals::Workflow.new(appraisal: appraisal, to: :employee_submitted, actor: Current.user).call
           to, level = appraisal.first_review_step
@@ -491,7 +494,10 @@ module Api
                            .where("appraisals.reviewer_ids[appraisals.review_level] = ?", me) : scope.none
           return mine unless Current.user.permission?("appraisals.view_all")
 
-          mine.or(scope.where(status: [ Appraisal.statuses[:final_review], Appraisal.statuses[:appraisal_discussion] ]))
+          # Not their own appraisal's Final review — another Admin/HR user does that.
+          final = scope.where(status: Appraisal.statuses[:final_review])
+          final = final.where.not(employee_id: me) if me
+          mine.or(final).or(scope.where(status: Appraisal.statuses[:appraisal_discussion]))
         end
 
         def next_step_after_review(appraisal)

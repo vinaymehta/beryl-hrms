@@ -289,6 +289,8 @@ module Appraisals
           # Only computed for the person who would submit — nobody else is blocked by it.
           "missingIdentityDocuments" => @policy.submit_self? ? @appraisal.employee.missing_identity_documents : [],
           "canSubmitReview" => @policy.submit_review?,
+          # The Final review after the manager levels gives ratings without evidence boxes.
+          "evidenceHidden" => @appraisal.evidence_hidden?,
           "canSkipFinalReview" => @policy.skip_final_review?,
           "canReturnForCorrection" => @policy.return_for_correction?,
           "canAdvance" => @policy.advance?,

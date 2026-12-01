@@ -154,6 +154,13 @@ class Appraisal < ApplicationRecord
     index && index + 1
   end
 
+  # Every manager level writes evidence. The Final review only rates once a
+  # manager level has written it; with no manager levels it is the only
+  # review, so it writes the evidence itself.
+  def evidence_hidden_for?(stage) = stage.to_s == "final_review" && reviewer_ids.any?
+
+  def evidence_hidden? = evidence_hidden_for?(status)
+
   def reviewers = Employee.where(id: reviewer_ids).index_by(&:id).values_at(*reviewer_ids).compact
 
   # Where the employee's submission goes: the first manager level, or — with

@@ -82,7 +82,9 @@ module Appraisals
         keys = template_field_keys
         return {} if keys.empty?
 
-        @responses.to_h { |key, value| [ key.to_s, value ] }.slice(*keys).to_h do |key, value|
+        responses = @responses.to_h { |key, value| [ key.to_s, value ] }.slice(*keys)
+        responses = responses.reject { |key, _| key.end_with?(MANAGER_SUMMARY_SUFFIX) } if evidence_hidden?
+        responses.to_h do |key, value|
           key.end_with?(MANAGER_RATING_SUFFIX) ? [ key, perspective_rating(key, value) ] : [ key, value ]
         end
       end
@@ -119,6 +121,12 @@ module Appraisals
         end
       end
 
+      # This form has no evidence boxes, so nothing is stored for them
+      # even if an older draft still carries some.
+      def evidence_hidden?
+        @appraisal.evidence_hidden_for?(@stage)
+      end
+
       def narrative_attributes
         @narrative.slice(
           :summary, :achievements, :strengths, :improvement_areas, :training_needs, :next_period_goals
@@ -139,7 +147,7 @@ module Appraisals
           revision.answers.create!(
             appraisal_template_question_id: question_id,
             rating: answer[:rating] || answer["rating"],
-            comment: answer[:comment] || answer["comment"]
+            comment: (answer[:comment] || answer["comment"] unless evidence_hidden?)
           )
         end
       end

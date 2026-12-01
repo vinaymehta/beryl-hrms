@@ -34,6 +34,7 @@ export function PerformanceAreaList({
   readOnly,
   previousFor,
   action,
+  hideEvidence,
 }: {
   categories: AppraisalTemplateCategory[]
   answers: Record<string, AnswerValue>
@@ -43,6 +44,8 @@ export function PerformanceAreaList({
   previousFor?: (questionId: string) => PreviousEntry[]
   /** The workbook download/upload controls, on the heading row. */
   action?: React.ReactNode
+  /** Ratings only — the Final review after the manager levels gives no evidence. */
+  hideEvidence?: boolean
 }) {
   const totalWeight = categories.reduce((sum, category) => sum + Number(category.weight), 0)
 
@@ -52,7 +55,9 @@ export function PerformanceAreaList({
         <div className="min-w-0 flex-1">
           <h2 className="text-base font-semibold text-foreground">Performance areas</h2>
           <p className="text-sm text-muted-foreground">
-            Rate each area and provide evidence or examples to support your ratings.
+            {hideEvidence
+              ? "Rate each area."
+              : "Rate each area and provide evidence or examples to support your ratings."}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -132,6 +137,7 @@ export function PerformanceAreaList({
                       onChange={(patch) => onChange(question.id, patch)}
                       readOnly={readOnly}
                       previous={previousFor?.(String(question.id))}
+                      hideEvidence={hideEvidence}
                     />
                   ))}
                 </div>
@@ -153,6 +159,7 @@ function AreaQuestion({
   onChange,
   readOnly,
   previous,
+  hideEvidence,
 }: {
   prompt: string | null
   description: string | null
@@ -162,8 +169,9 @@ function AreaQuestion({
   onChange: (patch: Partial<AnswerValue>) => void
   readOnly?: boolean
   previous?: PreviousEntry[]
+  hideEvidence?: boolean
 }) {
-  const missing = needsEvidence(value)
+  const missing = !hideEvidence && needsEvidence(value)
 
   return (
     <div className="grid gap-3">
@@ -181,7 +189,12 @@ function AreaQuestion({
 
       {/* Stars take 45% from the left, evidence 50% from the right, 5% between
           them (column gap 5%, then 45fr / 50fr of the rest). */}
-      <div className="grid gap-4 md:grid-cols-[minmax(0,45fr)_minmax(0,50fr)] md:gap-x-[5%]">
+      <div
+        className={cn(
+          "grid gap-4",
+          !hideEvidence && "md:grid-cols-[minmax(0,45fr)_minmax(0,50fr)] md:gap-x-[5%]"
+        )}
+      >
         <div className="grid content-start gap-1.5 rounded-lg bg-muted/30 p-3">
           <p className="text-xs font-semibold text-foreground">
             Your rating
@@ -194,42 +207,44 @@ function AreaQuestion({
           />
         </div>
 
-        <div className="grid gap-1">
-          <p className="text-xs font-semibold text-foreground">
-            Your comments &amp; evidence
-            {requiresComment && <span className="ml-1 text-destructive">*</span>}
-          </p>
-          <div className="relative">
-            <textarea
-              rows={3}
-              readOnly={readOnly}
-              aria-label="Comments and evidence"
-              value={value.comment}
-              onChange={(event) => onChange({ comment: event.target.value })}
-              placeholder="Share examples, achievements or evidence…"
-              className={cn(
-                "w-full resize-y rounded-lg border border-input bg-transparent px-2.5 py-2 pb-6 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30",
-                missing && "border-warning"
-              )}
-            />
-            <span
-              className={cn(
-                "pointer-events-none absolute right-2.5 bottom-2 text-[11px] tabular-nums",
-                value.comment.length > EVIDENCE_GUIDE_LENGTH
-                  ? "text-warning"
-                  : "text-muted-foreground"
-              )}
-            >
-              {value.comment.length}/{EVIDENCE_GUIDE_LENGTH}
-            </span>
-          </div>
-          {missing && (
-            <p className="flex items-center gap-1.5 text-xs text-warning">
-              <TriangleAlertIcon className="size-3.5" />A rating of {formatRating(value.rating)}{" "}
-              needs evidence.
+        {!hideEvidence && (
+          <div className="grid gap-1">
+            <p className="text-xs font-semibold text-foreground">
+              Your comments &amp; evidence
+              {requiresComment && <span className="ml-1 text-destructive">*</span>}
             </p>
-          )}
-        </div>
+            <div className="relative">
+              <textarea
+                rows={3}
+                readOnly={readOnly}
+                aria-label="Comments and evidence"
+                value={value.comment}
+                onChange={(event) => onChange({ comment: event.target.value })}
+                placeholder="Share examples, achievements or evidence…"
+                className={cn(
+                  "w-full resize-y rounded-lg border border-input bg-transparent px-2.5 py-2 pb-6 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30",
+                  missing && "border-warning"
+                )}
+              />
+              <span
+                className={cn(
+                  "pointer-events-none absolute right-2.5 bottom-2 text-[11px] tabular-nums",
+                  value.comment.length > EVIDENCE_GUIDE_LENGTH
+                    ? "text-warning"
+                    : "text-muted-foreground"
+                )}
+              >
+                {value.comment.length}/{EVIDENCE_GUIDE_LENGTH}
+              </span>
+            </div>
+            {missing && (
+              <p className="flex items-center gap-1.5 text-xs text-warning">
+                <TriangleAlertIcon className="size-3.5" />A rating of {formatRating(value.rating)}{" "}
+                needs evidence.
+              </p>
+            )}
+          </div>
+        )}
       </div>
     </div>
   )

@@ -272,9 +272,16 @@ class Employee < ApplicationRecord
   # 2nd and 3rd level managers, then every further level in tier order. Empty
   # levels are skipped and a person is listed once. Snapshotted onto each
   # appraisal when its cycle starts (Appraisal#reviewer_ids).
+  #
+  # A manager who can do the Final review (Admin/HR) is left out: their turn
+  # IS the Final review, so they aren't asked to review twice.
   def review_chain_ids
     further = manager_assignments_for("additional").sort_by { |a| [ a.tier.to_i, a.id ] }.map(&:manager_id)
-    [ primary_manager_id, secondary_manager_id, final_manager_id, *further ].compact.uniq
+    chain = [ primary_manager_id, secondary_manager_id, final_manager_id, *further ].compact.uniq
+    return chain if chain.empty?
+
+    final_reviewers = Employee.where(id: chain, user_id: User.with_permission(Appraisals::Notifier::FINAL_REVIEW_PERMISSION).select(:id)).pluck(:id)
+    chain - final_reviewers
   end
 
   # The full §4 hierarchy as the API and the UI talk about it.
@@ -400,6 +407,7 @@ class Employee < ApplicationRecord
     submitted.each_key do |level|
       raise ManagerHierarchyError, "#{level} is not a manager level" unless EmployeeManager::LEVELS.include?(level)
     end
+    submitted = close_gaps_in_chain(submitted)
 
     # Who holds each submitted level now, so only the levels that really change
     # are written to the history — the form sends every level on every save.
@@ -725,6 +733,27 @@ class Employee < ApplicationRecord
       end
     end
 
+    # The reporting line has no gaps above the 1st level: an emptied level is
+    # taken by the one above it, so removing the 2nd level manager makes the
+    # 3rd the 2nd and the 4th the 3rd — the same as dropping a 4th already
+    # promotes the 5th (#renumber_tiers).
+    def close_gaps_in_chain(submitted)
+      return submitted unless submitted.keys.intersect?(%w[secondary final additional])
+
+      held = ->(level) { submitted.key?(level) ? submitted[level] : assigned_manager_id(level) }
+      further =
+        if submitted.key?("additional")
+          Array(submitted["additional"])
+        else
+          manager_assignments_for("additional").sort_by { |a| [ a.tier.to_i, a.id ] }.map(&:manager_id)
+        end
+      # A repeat of a higher level is dropped, as #review_chain_ids already does.
+      line = [ held.call("secondary"), held.call("final"), *further ].compact_blank.map(&:to_i).uniq
+      line -= [ held.call("primary").presence&.to_i ]
+
+      submitted.merge("secondary" => line[0], "final" => line[1], "additional" => line.drop(2))
+    end
+
     # Clears the old rows of anybody MOVING between two slots that this same
     # request is rewriting, before any of the new ones are written.
     #
@@ -796,11 +825,22 @@ class Employee < ApplicationRecord
     # pick yet) and would fail unrelated edits on records predating this
     # feature. A Final is not required for completeness either any more — see
     # #manager_hierarchy_complete?.
+    # The reporting line fills from the 1st level up with no gaps, so the level
+    # shown on the profile is the level the person reviews at in an appraisal.
     def enforce_hierarchy_shape!
-      return if assigned_manager_id("primary").present?
-      return if assigned_manager_id("secondary").blank? && assigned_manager_id("final").blank?
+      chain = [
+        [ "1st", assigned_manager_id("primary").present? ],
+        [ "2nd", assigned_manager_id("secondary").present? ],
+        [ "3rd", assigned_manager_id("final").present? ],
+        [ "4th", EmployeeManager.where(employee_id: id, manager_level: :additional).exists? ]
+      ]
+      gap = chain.index { |_, filled| !filled }
+      return if gap.nil?
 
-      raise ManagerHierarchyError, "A primary manager is required before assigning a secondary or final manager"
+      later = chain.drop(gap + 1).find { |_, filled| filled }
+      return if later.nil?
+
+      raise ManagerHierarchyError, "Assign a #{chain[gap][0]} level manager before a #{later[0]} level manager"
     end
 
   # Why a code breaks the Initial ID rule, or nil when it doesn't.

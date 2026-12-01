@@ -52,7 +52,7 @@ module Appraisals
                                    title: "#{name}'s appraisal review is overdue",
                                    body: "#{name}'s appraisal is past its manager review deadline.", email: REVIEWER_REMINDER_EMAILS, **kwargs)
       when "final"
-        deliver_to_permission_holders(appraisal, FINAL_REVIEW_PERMISSION,
+        deliver_to_permission_holders(appraisal, FINAL_REVIEW_PERMISSION, skip_subject: true,
                                       title: "#{name}'s final review is overdue",
                                       body: "#{name}'s appraisal is past its final review deadline.", email: REVIEWER_REMINDER_EMAILS, **kwargs)
       end
@@ -74,7 +74,7 @@ module Appraisals
     # is Admin/HR's — whoever holds appraisals.view_all — so all of them hear.
     def self.final_review_pending(appraisal, except_user: nil)
       deliver_to_permission_holders(
-        appraisal, FINAL_REVIEW_PERMISSION, except_user: except_user,
+        appraisal, FINAL_REVIEW_PERMISSION, except_user: except_user, skip_subject: true,
         category: "appraisal.review_pending",
         title: "#{appraisal.employee.full_name}'s appraisal is ready for final review",
         body: "#{appraisal.employee.full_name} — #{appraisal.appraisal_cycle.name}. The manager reviews are complete.",
@@ -238,9 +238,12 @@ module Appraisals
     # The actor is skipped: telling somebody that the thing they just did is now
     # waiting for them is noise, and HR acting as their own final reviewer is
     # ordinary in a small company.
-    def self.deliver_to_permission_holders(appraisal, permission, except_user: nil, **kwargs)
+    # `skip_subject` leaves out the person the appraisal is about, for the
+    # Final review they may not do themselves (AppraisalPolicy#own_final_review?).
+    def self.deliver_to_permission_holders(appraisal, permission, except_user: nil, skip_subject: false, **kwargs)
       recipients = User.where(company_id: appraisal.company_id).with_permission(permission)
       recipients = recipients.where.not(id: except_user.id) if except_user
+      recipients = recipients.where.not(id: appraisal.employee.user_id) if skip_subject && appraisal.employee.user_id
 
       recipients.find_each do |user|
         ::Notifications::Deliver.call(

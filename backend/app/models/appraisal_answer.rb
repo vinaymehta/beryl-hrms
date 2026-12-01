@@ -56,6 +56,15 @@ class AppraisalAnswer < ApplicationRecord
   end
 
   private
+    # The Final review after the manager levels gives ratings without evidence
+    # (Appraisal#evidence_hidden_for?).
+    def evidence_hidden?
+      revision = appraisal_revision
+      return false if revision.nil?
+
+      revision.appraisal.evidence_hidden_for?(revision.stage)
+    end
+
     def set_company_from_revision
       self.company_id ||= appraisal_revision&.company_id
     end
@@ -72,14 +81,14 @@ class AppraisalAnswer < ApplicationRecord
     end
 
     def comment_present_for_extreme_ratings
-      return if rating.blank? || comment.present?
+      return if rating.blank? || comment.present? || evidence_hidden?
       return unless RATINGS_REQUIRING_COMMENT.include?(rating)
 
       errors.add(:comment, "is required for a rating of #{self.class.format_rating(rating)}")
     end
 
     def comment_present_when_question_requires_it
-      return if comment.present? || appraisal_template_question.nil?
+      return if comment.present? || appraisal_template_question.nil? || evidence_hidden?
       return unless appraisal_template_question.requires_comment?
 
       errors.add(:comment, "is required for this question")

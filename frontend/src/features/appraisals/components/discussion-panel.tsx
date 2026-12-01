@@ -38,8 +38,9 @@ import type { AppraisalDetail, AppraisalRevision, BreakdownKey } from "@/types/a
  *
  * Comes after Admin/HR have filled their own Final review. Read-only, fetched
  * from the versions already submitted:
- *   • Overall Performance — the highest manager level's score (an Admin/HR
- *     score override replaces it when one has been made);
+ *   • Overall Performance — the highest manager level's score, or the Final
+ *     review's when there are no manager levels (an Admin/HR score override
+ *     replaces it when one has been made);
  *   • Employee Final — the employee's self-appraisal score and final comments;
  *   • Manager Final — each manager level's score, final comments and
  *     promotion recommendation;
@@ -72,7 +73,8 @@ export function DiscussionPanel({ appraisal }: { appraisal: AppraisalDetail }) {
   }, [appraisal.revisions])
 
   const lastManager = levelRevisions.at(-1)?.[1]
-  const overall = appraisal.finalScore ?? lastManager?.calculatedScore ?? null
+  // With no manager levels the Final review is the only review, so it stands in.
+  const overall = appraisal.finalScore ?? lastManager?.calculatedScore ?? finalRevision?.calculatedScore ?? null
   const overridden = appraisal.finalScore != null
 
   const finalSection = appraisal.template.structure?.wizardSections?.find((s) => s.key === "final_review")
@@ -103,7 +105,9 @@ export function DiscussionPanel({ appraisal }: { appraisal: AppraisalDetail }) {
               ? "Calibrated score (override)"
               : lastManager
                 ? `From the level ${lastManager.reviewLevel} manager review${names[(lastManager.reviewLevel ?? 1) - 1] ? ` · ${names[(lastManager.reviewLevel ?? 1) - 1]}` : ""}`
-                : "No manager review yet"}
+                : finalRevision
+                  ? "From the Admin/HR Final review"
+                  : "No manager review yet"}
           </p>
         </ReadOnlyBlock>
       </div>

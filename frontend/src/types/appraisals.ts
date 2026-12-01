@@ -231,6 +231,8 @@ export interface AppraisalViewer {
   /** Identity documents ("Aadhaar", "PAN") the employee must upload before submitting their self-appraisal. */
   missingIdentityDocuments: string[]
   canSubmitReview: boolean
+  /** The Final review after the manager levels: rates without evidence boxes. */
+  evidenceHidden: boolean
   /** Admin/HR at the Final review, which is optional — they may skip it. */
   canSkipFinalReview: boolean
   canReturnForCorrection: boolean

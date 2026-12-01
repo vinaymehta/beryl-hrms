@@ -237,6 +237,7 @@ export function AppraisalWorkspace({ appraisal }: { appraisal: AppraisalDetail }
 
   const isEditor = viewer.canSubmitSelf || viewer.canSubmitReview
   const forReviewer = viewer.canSubmitReview
+  const hideEvidence = viewer.canSubmitReview && viewer.evidenceHidden
   const subjectOnlyView = viewer.isSubject && !viewer.isAdministrator
 
   const categories = appraisal.template.categories
@@ -399,11 +400,12 @@ export function AppraisalWorkspace({ appraisal }: { appraisal: AppraisalDetail }
               : `${category.name} — ${question.prompt}`
           if ((answer?.rating ?? null) == null)
             return fieldsOptional ? [] : [{ id: question.id, where, reason: "not rated" }]
-          if (needsEvidence(answer)) return [{ id: question.id, where, reason: "needs evidence" }]
+          if (!hideEvidence && needsEvidence(answer))
+            return [{ id: question.id, where, reason: "needs evidence" }]
           return []
         })
       ),
-    [categories, answers, fieldsOptional]
+    [categories, answers, fieldsOptional, hideEvidence]
   )
 
   const unrated = outstanding.filter((item) => item.reason === "not rated").length
@@ -762,6 +764,7 @@ export function AppraisalWorkspace({ appraisal }: { appraisal: AppraisalDetail }
               onChange={setAnswer}
               previousFor={previousForQuestion}
               action={toolsMenu}
+              hideEvidence={hideEvidence}
             />
           )}
 
@@ -772,6 +775,7 @@ export function AppraisalWorkspace({ appraisal }: { appraisal: AppraisalDetail }
               // the server has already withheld the fields from anyone else,
               // so this decides the inputs, not access.
               canAssess={viewer.canSubmitReview}
+              hideEvidence={hideEvidence}
               valueOf={valueOf}
               onChange={setFieldValue}
               previousFor={
@@ -1358,12 +1362,15 @@ const MANAGER_SUMMARY_SUFFIX = "__manager_summary"
 function PerspectivesPanel({
   templatePerspectives,
   canAssess,
+  hideEvidence,
   valueOf,
   onChange,
   previousFor,
 }: {
   templatePerspectives: NonNullable<AppraisalDetail["template"]["structure"]>["perspectives"]
   canAssess: boolean
+  /** Ratings only — the Final review after the manager levels gives no evidence. */
+  hideEvidence?: boolean
   valueOf: (key: string) => string
   onChange: (key: string, next: string) => void
   /** A reviewer's form: earlier managers' rating and evidence per perspective. */
@@ -1381,7 +1388,9 @@ function PerspectivesPanel({
       <div>
         <h2 className="text-base font-semibold text-foreground">Performance perspectives</h2>
         <p className="text-sm text-muted-foreground">
-          {canAssess
+          {canAssess && hideEvidence
+            ? "Rate this employee against each perspective."
+            : canAssess
             ? "Rate this employee against each perspective and record the evidence behind it."
             : "How this appraisal is weighted across the perspectives."}
         </p>
@@ -1413,7 +1422,12 @@ function PerspectivesPanel({
                 )}
 
                 {canAssess && (
-                  <div className="mt-1 grid gap-3 border-t pt-3 md:grid-cols-[minmax(0,45fr)_minmax(0,50fr)] md:gap-x-[5%]">
+                  <div
+                    className={cn(
+                      "mt-1 grid gap-3 border-t pt-3",
+                      !hideEvidence && "md:grid-cols-[minmax(0,45fr)_minmax(0,50fr)] md:gap-x-[5%]"
+                    )}
+                  >
                     <div className="grid gap-1">
                       <p className="text-xs font-semibold">Manager rating</p>
                       <RatingSelect
@@ -1423,21 +1437,23 @@ function PerspectivesPanel({
                         }
                       />
                     </div>
-                    <div className="grid gap-1">
-                      <label htmlFor={`perspective-${base}`} className="text-xs font-semibold">
-                        Manager summary / evidence
-                      </label>
-                      <textarea
-                        id={`perspective-${base}`}
-                        rows={3}
-                        value={valueOf(base + MANAGER_SUMMARY_SUFFIX)}
-                        onChange={(event) =>
-                          onChange(base + MANAGER_SUMMARY_SUFFIX, event.target.value)
-                        }
-                        placeholder="What supports this rating?"
-                        className="w-full resize-y rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
-                      />
-                    </div>
+                    {!hideEvidence && (
+                      <div className="grid gap-1">
+                        <label htmlFor={`perspective-${base}`} className="text-xs font-semibold">
+                          Manager summary / evidence
+                        </label>
+                        <textarea
+                          id={`perspective-${base}`}
+                          rows={3}
+                          value={valueOf(base + MANAGER_SUMMARY_SUFFIX)}
+                          onChange={(event) =>
+                            onChange(base + MANAGER_SUMMARY_SUFFIX, event.target.value)
+                          }
+                          placeholder="What supports this rating?"
+                          className="w-full resize-y rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+                        />
+                      </div>
+                    )}
                   </div>
                 )}
               </li>

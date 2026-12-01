@@ -51,13 +51,13 @@ class AppraisalPolicy < ApplicationPolicy
     administrator? || current_stage_reviewer?
   end
 
-  def advance? = administrator? || current_stage_reviewer?
+  def advance? = (administrator? && !own_final_review?) || current_stage_reviewer?
 
   # The Final review is Admin/HR's choice, not a requirement: at that step they
   # may skip it, and the last manager's review stands as the final one. A
   # manager who is also Admin/HR is not offered this at their own manager
   # level — there they review like any manager.
-  def skip_final_review? = administrator? && record.final_review?
+  def skip_final_review? = administrator? && record.final_review? && !subject?
 
   # Calibration belongs to the Final review, which is Admin/HR's.
   def override_score? = administrator?
@@ -136,6 +136,10 @@ class AppraisalPolicy < ApplicationPolicy
   end
 
   private
+    # Nobody does the Final review of their own appraisal — not by filling it,
+    # skipping it or moving it on. Another Admin/HR user has to.
+    def own_final_review? = record.final_review? && subject?
+
     # A reviewer may only act at the stage the appraisal is actually sitting at —
     # the final manager can't file their calibration while the primary review is
     # still outstanding.
@@ -144,7 +148,8 @@ class AppraisalPolicy < ApplicationPolicy
     def current_stage_reviewer?
       case record.status
       when "manager_review" then my_level.present? && my_level == record.review_level
-      when "final_review", "appraisal_discussion", "compensation_approval" then administrator?
+      when "final_review" then administrator? && !subject?
+      when "appraisal_discussion", "compensation_approval" then administrator?
       else false
       end
     end

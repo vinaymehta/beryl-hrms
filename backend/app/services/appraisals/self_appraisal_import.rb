@@ -485,6 +485,8 @@ module Appraisals
         if rating.present? && !AppraisalAnswer.valid_rating?(rating)
           errors << "Rating must be between 1 and 5, in steps of 0.5 (e.g. 3 or 3.5)"
         end
+        return errors if @reviewer && @appraisal.evidence_hidden?
+
         if rating.present? && AppraisalAnswer::RATINGS_REQUIRING_COMMENT.include?(rating.to_d) && comment.blank?
           errors << "A rating of #{AppraisalAnswer.format_rating(rating)} needs evidence"
         end
